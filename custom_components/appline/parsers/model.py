@@ -11,6 +11,7 @@ CONNECTIVITY = "connectivity"   # BINARY: connected (Wardyn: a network's interne
 LATENCY = "latency"   # SENSOR: milliseconds (Wardyn: a network's internet latency)
 DAYS, LIST, DISTANCE = "days", "list", "distance"   # DAYS: a number of days (a duration); LIST: a to-do list (TODO)
 TODO = "todo"
+TEXT = "text"   # SENSOR: words (whose turn a chore is)
 
 
 @dataclass

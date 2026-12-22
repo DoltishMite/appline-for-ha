@@ -6,6 +6,9 @@ Each app with a parser is a module here with:
   share_codes(data)             { item id: share code } for the things it shares (the kit's <app>_shared_v1)
   from_shared(item, item_id)    one shared thing on its own (a share code entered in HA) as the app's saved data
   events(data, start, end, now, daily)   only if it makes CALENDAR things: their events (model.Event) in that window
+  press(item, act, by, now_ms, new_id)   only if it makes BUTTONs: the change to save (True), nothing to do (False), or a ValueError whose
+                                message Home Assistant shows
+  WITH                          other apps whose saved data (the same person's) it reads too: added to its own (Rotaline: Binline's bin days)
 Everything is rebuilt from the documents on every change, so entities follow what's in the apps: a new pet, task or preset
 appears, a removed one goes, a renamed one keeps its entity (keys are the apps' own ids).
 """
@@ -15,10 +18,12 @@ import json
 from datetime import datetime
 from typing import Any
 
-from . import binline, birthline, carline, cookline, countline, deadline, homeline, listline, petline, plantline, siteline
+from . import (binline, birthline, carline, cookline, countline, deadline, habitline, homeline, listline, medline, petline, plantline,
+               rotaline, siteline)
 from .model import Device, Event, Parsed, Thing
 
-PARSERS = {m.APP: m for m in (petline, countline, birthline, deadline, listline, carline, binline, homeline, plantline, cookline, siteline)}
+PARSERS = {m.APP: m for m in (petline, countline, birthline, deadline, listline, carline, binline, homeline, plantline, cookline,
+                              medline, rotaline, habitline, siteline)}
 
 __all__ = ["PARSERS", "Device", "Event", "Parsed", "Thing", "app_data", "app_name", "parse_household", "parse_sync", "parse_shared", "sync_share_codes"]
 
@@ -29,6 +34,13 @@ def app_data(sync_doc: Any, app: str) -> dict[str, str] | None:
     entry = apps.get(app) if isinstance(apps, dict) else None
     data = entry.get("data") if isinstance(entry, dict) else None
     return {k: v for k, v in data.items() if isinstance(v, str)} if isinstance(data, dict) else None
+
+
+def with_others(sync_doc: Any, mod: Any, data: dict[str, str]) -> dict[str, str]:
+    """The app's saved keys, with those of the apps it reads from (mod.WITH) beside them (every key starts with its app's id)."""
+    for other in getattr(mod, "WITH", ()):
+        data = {**(app_data(sync_doc, other) or {}), **data}
+    return data
 
 
 def app_name(data: dict[str, str], app: str) -> str | None:
@@ -61,7 +73,7 @@ def parse_sync(sync_doc: Any, shared: dict[tuple[str, str], dict], now: datetime
         if data is None:
             continue
         mine = {iid: item for (a, iid), item in shared.items() if a == app}
-        mod.parse(data, mine, now, out, app_name(data, app))
+        mod.parse(with_others(sync_doc, mod, data), mine, now, out, app_name(data, app))
     return out
 
 
@@ -79,7 +91,7 @@ def parse_household(people: list[tuple[str, Any]], refs: dict[tuple[str, str, st
             data = app_data(doc, app)
             if data is not None:
                 who = doc.get("name") if isinstance(doc, dict) and isinstance(doc.get("name"), str) and doc["name"].strip() else "Someone"
-                rows.append((pk, who, data))
+                rows.append((pk, who, with_others(doc, mod, data)))
                 name = name or app_name(data, app)
         if rows:
             mod.parse_people(rows, {(pk, iid): sid for (pk, a, iid), sid in refs.items() if a == app}, shared_items, now, out, name)

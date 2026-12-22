@@ -24,10 +24,10 @@ def test_apps_and_sites():
     assert panel_url({"id": "z", "path": "z", "url": "https://example.com/"}, BASE) == BASE + "/z/?hp=ha"
 
 
-def test_real_apps_json_offers_wardyn():
+def test_real_apps_json():
     f = SITE / "web" / "kit" / "apps.json"
     if not f.exists():
         return
     out = panel_apps(json.loads(f.read_text(encoding="utf-8")))
-    assert any(p["id"] == "site-wardyn" and p["url"] == "https://wardyn.hedgepig.uk/" for p in out)
-    assert not any(p["id"] == "site-games" for p in out)
+    assert {"tools", "medline", "rotaline", "habitline"} <= {p["id"] for p in out}
+    assert not any(p["id"] == "site-games" for p in out)   # (Wardyn left apps.json on 2026-11-25: a system of its own; a panel already added stays)

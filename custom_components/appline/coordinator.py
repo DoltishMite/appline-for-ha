@@ -144,9 +144,10 @@ class ApplineCoordinator(DataUpdateCoordinator[Parsed]):
         """Every name the apps use for who did something, and the people's own names (for Configure → Who's who)."""
         seen = set(self.person_names().values()) - {"Someone"}
         for t in (self.data.things.values() if self.data else []):
-            by = t.attrs.get("done_by") if isinstance(t.attrs, dict) else None
-            if isinstance(by, str) and by.strip():
-                seen.add(by.strip())
+            for k in ("done_by", "person"):   # (person: someone in a chore rota, who may not have done anything yet)
+                by = t.attrs.get(k) if isinstance(t.attrs, dict) else None
+                if isinstance(by, str) and by.strip():
+                    seen.add(by.strip())
         return sorted(seen, key=str.lower)
 
     def link_names(self, parsed: Parsed) -> Parsed:
@@ -159,15 +160,19 @@ class ApplineCoordinator(DataUpdateCoordinator[Parsed]):
                     t.attrs["done_by_person"] = names[by]
         return parsed
 
-    def name_for_user(self, user_id: str | None, user_name: str | None) -> str:
-        """The name a tick made here is saved with: the app name linked to this user's person, else their Home Assistant name."""
+    def names_for_user(self, user_id: str | None, user_name: str | None) -> list[str]:
+        """Every name the apps may know this user by: those linked to their person in Who's who, then their Home Assistant name.
+        A tick made here is saved with the first."""
+        linked = []
         if user_id:
             person = next((s.entity_id for s in self.hass.states.async_all("person") if s.attributes.get("user_id") == user_id), None)
             names = self.config_entry.options.get(CONF_NAMES) or {}
-            linked = next((n for n, p in names.items() if person and p == person), None)
-            if linked:
-                return linked
-        return user_name or "Home Assistant"
+            linked = [n for n, p in names.items() if person and p == person]
+        return [*linked, user_name or "Home Assistant"]
+
+    def name_for_user(self, user_id: str | None, user_name: str | None) -> str:
+        """The name a tick made here is saved with: the app name linked to this user's person, else their Home Assistant name."""
+        return self.names_for_user(user_id, user_name)[0]
 
     @callback
     def build(self) -> Parsed:
@@ -183,7 +188,9 @@ class ApplineCoordinator(DataUpdateCoordinator[Parsed]):
     # ---------- saving a change made in Home Assistant ----------
     async def async_change(self, target: list, change: Callable[[dict], bool]) -> None:
         """target: ["link", person, app, item id] or ["shared", copy id, app]; change(item) edits it in place (False: nothing to do).
-        ["link", person, app, None, key]: change(list) edits a whole saved list, e.g. a log (missing: an empty one)."""
+        ["link", person, app, None, key]: change(list) edits a whole saved list, e.g. a log (missing: an empty one).
+        ["link", person, app, None]: change(data) edits all of the app's saved values ({ key: string }) in one save, for a change that
+        touches several (Medline: the dose and the stock). A ValueError from change is shown to the person who pressed."""
         kind = target[0]
         keys = self.people.get(target[1]) if kind == "link" else self.shared.get(target[1])
         mod = PARSERS.get(target[2])
@@ -203,6 +210,13 @@ class ApplineCoordinator(DataUpdateCoordinator[Parsed]):
                 if not isinstance(whole, list) or not change(whole):
                     return
                 data[target[4]] = json.dumps(whole, ensure_ascii=False)
+            elif kind == "link" and target[3] is None:
+                try:
+                    data = obj["apps"][target[2]]["data"]
+                except (KeyError, TypeError) as err:
+                    raise HomeAssistantError("It isn't in that person's link any more") from err
+                if not change(data):
+                    return
             elif kind == "link":
                 try:
                     data = obj["apps"][target[2]]["data"]

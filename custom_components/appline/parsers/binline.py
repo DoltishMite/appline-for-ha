@@ -5,7 +5,7 @@ council's calendar), every (1-4 weeks), note, pauseFrom, pauseTo }], binline_cha
 'YYYY-MM-DD' }], binline_options_v1 { holidayShift (true), division (england-and-wales | scotland | northern-ireland), putOutEvening
 (true), outFor (the collection date marked "They're out") }, binline_bank_holidays_v1 { at, d: gov.uk's bank-holidays.json }.
 collections() ports bins.html collections(from, days) exactly (calendar-day steps from `first`, one-off skips and moves, pauses, a bank
-holiday on or before collection day in the same week pushing it a day later); put_out() its "Put out tonight" banner (from noon the day
+holiday on or before collection day in the same week pushing it a day later, two of them two days, never onto a Sunday); put_out() its "Put out tonight" banner (from noon the day
 before, or before 9 on the day, until marked out). Keep them the same.
 Entities on the Binline device: the next collection (days until, which bins), per bin its next collection, Put out tonight, a calendar.
 """
@@ -52,6 +52,25 @@ def _plus(dt: datetime, td: timedelta) -> datetime:
     return (dt.astimezone(timezone.utc) + td).astimezone(dt.tzinfo)
 
 
+def holiday_shift(d: date, hol: dict) -> tuple[int, list[str]]:
+    """How many days late a collection on d goes out, and the bank holidays why: each one on or before it in the same week (from
+    Monday) pushes it a day, so two at Christmas push it two, and a day pushed onto a holiday moves again; but not onto a Sunday."""
+    mon, shift, why = d - timedelta(days=d.weekday()), 0, []
+    for _ in range(5):
+        end, why, x = d + shift * DAY, [], mon
+        while x <= end:
+            h = hol.get(x.isoformat())
+            if h:
+                why.append(str(h.get("title")))
+            x += DAY
+        if len(why) == shift:
+            break
+        shift = len(why)
+    if shift > 1 and (d + shift * DAY).weekday() == 6:
+        shift -= 1
+    return shift, why
+
+
 def collections(bins: list[dict], changes: list[dict], opts: dict, hols: dict | None, start: date, days: int, tz) -> list[dict]:
     """[{ date, bins: [bin], notes: [text] }] from start for `days`, sorted (bins in their saved order)."""
     frm = _midnight(start, tz)
@@ -79,14 +98,9 @@ def collections(bins: list[dict], changes: list[dict], opts: dict, hols: dict | 
             if ch and ch.get("move") and ymd(ch["move"]):
                 d, note = ymd(ch["move"]), "moved"
             elif opts["holidayShift"]:
-                mon = d - timedelta(days=d.weekday())
-                x = mon
-                while x <= d:
-                    h = hol.get(x.isoformat())
-                    if h:
-                        d, note = d + DAY, f"a day late: {h.get('title')}"
-                        break
-                    x += DAY
+                shift, why = holiday_shift(d, hol)
+                if shift:
+                    d, note = d + shift * DAY, ("a day late: " if shift == 1 else f"{shift} days late: ") + ", ".join(why)
             if frm <= _midnight(d, tz) < to:
                 e = out.setdefault(d.isoformat(), {"date": d, "bins": [], "notes": []})
                 if b["id"] not in e["bins"]:

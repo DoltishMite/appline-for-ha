@@ -199,6 +199,65 @@
       },
       "node_checks_failing": {
         "name": "Checks failing"
+      },
+      "med_status": {
+        "name": "Today",
+        "state": {
+          "late": "Late",
+          "due": "Due now",
+          "later": "Later today",
+          "done": "Done",
+          "none": "None today"
+        }
+      },
+      "med_next": {
+        "name": "Next dose"
+      },
+      "med_last": {
+        "name": "Last taken"
+      },
+      "med_count": {
+        "name": "Taken in 24 hours"
+      },
+      "med_left": {
+        "name": "Supply left"
+      },
+      "meds_due": {
+        "name": "Doses to take"
+      },
+      "med_appointment": {
+        "name": "Next appointment"
+      },
+      "chore_days": {
+        "name": "{chore}"
+      },
+      "chore_turn": {
+        "name": "{chore} turn"
+      },
+      "chores_due": {
+        "name": "Chores due"
+      },
+      "chore_person": {
+        "name": "{name} this month"
+      },
+      "habit_today": {
+        "name": "{habit}",
+        "state": {
+          "todo": "To do",
+          "done": "Done",
+          "week_done": "Done for the week",
+          "not_due": "Not today",
+          "paused": "Paused"
+        }
+      },
+      "habit_streak": {
+        "name": "{habit} streak"
+      },
+      "habit_count": {
+        "name": "{habit} count"
+      },
+      "habits_left": {
+        "name": "Habits left today"
       }
     },
     "binary_sensor": {
@@ -234,6 +293,15 @@
       },
       "node_restart": {
         "name": "Restart needed"
+      },
+      "med_low": {
+        "name": "Order more"
+      },
+      "meds_late": {
+        "name": "Dose late"
+      },
+      "chores_late": {
+        "name": "Chore late"
       }
     },
     "calendar": {
@@ -269,6 +337,12 @@
       },
       "cook_calendar": {
         "name": "Meals"
+      },
+      "med_calendar": {
+        "name": "Medicines"
+      },
+      "chore_calendar": {
+        "name": "Chores"
       }
     },
     "button": {
@@ -295,6 +369,30 @@
       },
       "bins_out": {
         "name": "They're out"
+      },
+      "med_taken": {
+        "name": "Taken"
+      },
+      "med_skip": {
+        "name": "Skip"
+      },
+      "med_took": {
+        "name": "Took one"
+      },
+      "med_ordered": {
+        "name": "Ordered more"
+      },
+      "chore_done": {
+        "name": "{chore} done"
+      },
+      "chore_skip": {
+        "name": "{chore} skip"
+      },
+      "habit_done": {
+        "name": "{habit} done"
+      },
+      "habit_plus": {
+        "name": "{habit} one more"
       }
     },
     "todo": {
