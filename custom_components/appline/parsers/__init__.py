@@ -18,12 +18,12 @@ import json
 from datetime import datetime
 from typing import Any
 
-from . import (binline, birthline, carline, cookline, countline, deadline, habitline, homeline, listline, medline, pantryline, petline, plantline,
+from . import (binline, birthline, carline, cookline, countline, deadline, habitline, homeline, leaveline, listline, medline, pantryline, petline, plantline,
                rotaline, siteline, worldline)
 from .model import Device, Event, Parsed, Thing
 
 PARSERS = {m.APP: m for m in (petline, countline, birthline, deadline, listline, carline, binline, homeline, plantline, cookline,
-                              medline, rotaline, habitline, worldline, pantryline, siteline)}
+                              medline, rotaline, habitline, worldline, pantryline, leaveline, siteline)}
 
 __all__ = ["PARSERS", "Device", "Event", "Parsed", "Thing", "app_data", "app_name", "parse_household", "parse_sync", "parse_shared", "sync_share_codes"]
 

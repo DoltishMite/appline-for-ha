@@ -268,6 +268,12 @@
       "pantry_binned": {
         "name": "Thrown away in 30 days"
       },
+      "leave_left": {
+        "name": "Leave left"
+      },
+      "leave_next": {
+        "name": "Next time off"
+      },
       "habits_left": {
         "name": "Habits left today"
       },
@@ -296,6 +302,12 @@
       },
       "pantry_off": {
         "name": "Past its use-by"
+      },
+      "leave_on": {
+        "name": "On leave today"
+      },
+      "leave_working": {
+        "name": "Working today"
       },
       "home_attention": {
         "name": "Needs attention"
@@ -355,6 +367,9 @@
       },
       "pantry_calendar": {
         "name": "Use-by dates"
+      },
+      "leave_calendar": {
+        "name": "Time off"
       },
       "home_calendar": {
         "name": "Home jobs"
