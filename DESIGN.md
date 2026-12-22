@@ -80,6 +80,7 @@ and events).
 | Medline (`medline`) | meds.html `schedOn`, `onDay`, `logOf`, `stateOf`, `perDay`, `supply`, `take`, `takePrn` | device per medicine: `.status` (enum), `.next`, `.last`, `.taken`, `.skip`, `.left`, `.low`, `.ordered`; when needed: `.count`, `.took`; `medline.due`, `.late`, `.appointment`, `.calendar` |
 | Rotaline (`rotaline`) | chores.html `due`, `binDue`, `turn`, `hereFrom`, `weekPlan`, `finishChore`, Skip | device per rota: `.<chore>.days`, `.turn`, `.done`, `.skip` (off), `.due`, `.late`, `.person.<id>`; `rotaline.calendar` |
 | Habitline (`habitline`) | habits.html `cleanHabit`, `due`, `streak`, `rate`, `wantsReminder`, `toggle`, `setCount` | device per person: `.<habit>.today` (enum), `.streak`, `.count`, `.done`, `.plus`; `.left` |
+| Pantryline (`pantryline`) | pantry.html `stateOf`, `used`, `binned`, the add bar | device per kitchen: `.fridge`, `.freezer`, `.cupboard` (to-do lists, two-way), `.soon`, `.first`, `.off`, `.stock`, `.binned`; `pantryline.calendar` |
 
 **0.9.0's rules:** a dose is only recorded when one is due or late now (a second press, or an early one, raises a message and saves nothing).
 The dose and the stock change in one save: target `["link", person, app, None]` hands `press` all the app's saved values. Medline's log is
@@ -88,7 +89,9 @@ day weeks start as `<app>_week_v1`. `WITH` lets a parser read another app's data
 ValueError with a reason Home Assistant shows. **Home Assistant never deletes a whole top-level thing** (halink.js `takeBack` relies on it: one
 missing from its copy was only unticked); if that ever changes, takeBack must be told.
 Clockline (`worldline`, read-only): kit/tools/clock.js `occurrences`, `alarmAlerts`; device per person: `.<alarm>.next`, `.next_alarm`,
-`.timer`. Its alarms are `{ list, snooze }`, so its adapter list has `at: 'list'` and `ro: true` (nothing is taken back). Next: Pantryline, Leaveline, Budgetline, Meterline, Studyline, Packline, Readline, Mileline; then the live-data
+`.timer`. Its alarms are `{ list, snooze }`, so its adapter list has `at: 'list'` and `ro: true` (nothing is taken back). Pantryline's kitchen is one saved object: its adapter list has `one: true` and it goes as a list of one. Things in
+a kitchen have no entities of their own (they come and go daily). A to-do list's module may take `today` and the entity's `data`; one without
+`move_item` can't be reordered. Next: Leaveline, Budgetline, Meterline, Studyline, Packline, Readline, Mileline; then the live-data
 apps (Pingline, Statusline, Powerline, Fuelline, Tideline, Breathline, Riverline, Departline, Auroraline, Solarline…). Left out (nothing to
 sense): the launcher, Netline, Byteline, Meetline, Convertline, Speedline, Downloadline, Loanline, Paceline, Colourline, Randomline,
 Gameline, Wordline, Scanline, Sleepline, Noteline, Scoreline.
@@ -139,7 +142,7 @@ so it is fresh with no page open. The person turns it on in the HA link: Wardyn 
 the newest line of each node and network wins. Tested with the agent's own output for Wardyn's tour data (`tests/wardyn_agent.json`).
 
 ## Changelog
-- 0.9.0 (2026-12-22): Medline, Rotaline, Habitline and Clockline (alarms and timer). Binline: two bank holidays in one week push collections two days, never onto a Sunday, as the app has done since October.
+- 0.9.0 (2026-12-22): Medline, Rotaline, Habitline, Clockline (alarms and timer) and Pantryline. Binline: two bank holidays in one week push collections two days, never onto a Sunday, as the app has done since October.
 - 0.8.1 (2026-11-03): the icon has an "HA" badge under it (brand/), to tell the integration apart from the apps.
 - 0.8.0 (2026-11-03): Wardyn's state: issues and a problem sensor, and per network and per node, their own devices and sensors (needs Wardyn Agent 2.10).
 - 0.7.0 (2026-11-02): Wardyn as a sidebar panel; the presence device is called Wardyn.

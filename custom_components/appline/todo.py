@@ -1,5 +1,5 @@
-"""To-do lists (Listline): each list as a Home Assistant to-do list, both ways. Adding, ticking, editing, removing and reordering
-here change the list in the app (its link copy, or the shared copy for a list shared with others)."""
+"""To-do lists: Listline's lists and the places in Pantryline's kitchens, both ways. Adding, ticking, editing, removing and (Listline)
+reordering here change them in the app (its link copy, or the shared copy for one shared with others)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -16,16 +16,19 @@ from .parsers import PARSERS
 from .parsers.model import TODO
 from .platform import follow
 
-FEATURES = (TodoListEntityFeature.CREATE_TODO_ITEM | TodoListEntityFeature.UPDATE_TODO_ITEM | TodoListEntityFeature.DELETE_TODO_ITEM
-            | TodoListEntityFeature.MOVE_TODO_ITEM)
+FEATURES = TodoListEntityFeature.CREATE_TODO_ITEM | TodoListEntityFeature.UPDATE_TODO_ITEM | TodoListEntityFeature.DELETE_TODO_ITEM
 
 
 class ApplineTodo(ApplineEntity, TodoListEntity):
     def __init__(self, coordinator, key: str) -> None:
         super().__init__(coordinator, key)
         t = self.thing
-        due = t.data.get("kind") == "todo"   # only to-do lists have due dates in the app
-        self._attr_supported_features = FEATURES | (TodoListEntityFeature.SET_DUE_DATE_ON_ITEM if due else 0) if t.data.get("target") else TodoListEntityFeature(0)
+        extra = TodoListEntityFeature(0)
+        if t.data.get("due"):   # (Listline: only its to-do lists have due dates)
+            extra |= TodoListEntityFeature.SET_DUE_DATE_ON_ITEM
+        if hasattr(self._mod, "move_item"):   # (Pantryline keeps its own order)
+            extra |= TodoListEntityFeature.MOVE_TODO_ITEM
+        self._attr_supported_features = FEATURES | extra if t.data.get("target") else TodoListEntityFeature(0)
 
     @property
     def _mod(self):
@@ -49,8 +52,8 @@ class ApplineTodo(ApplineEntity, TodoListEntity):
 
     async def async_create_todo_item(self, item: TodoItem) -> None:
         due = item.due.date() if isinstance(item.due, dt.datetime) else item.due
-        now_ms = int(time.time() * 1000)
-        await self._change(lambda lst: self._mod.new_item(lst, new_id(), item.summary or "", due, now_ms))
+        now_ms, today, data = int(time.time() * 1000), dt_util.now().date(), self.thing.data
+        await self._change(lambda lst: self._mod.new_item(lst, new_id(), item.summary or "", due, now_ms, today, data))
 
     async def async_update_todo_item(self, item: TodoItem) -> None:
         due = item.due.date() if isinstance(item.due, dt.datetime) else item.due
@@ -59,7 +62,8 @@ class ApplineTodo(ApplineEntity, TodoListEntity):
         await self._change(lambda lst: self._mod.update_item(lst, item.uid, item.summary, done, due, now_ms, today))
 
     async def async_delete_todo_items(self, uids: list[str]) -> None:
-        await self._change(lambda lst: self._mod.delete_items(lst, list(uids)))
+        today = dt_util.now().date()
+        await self._change(lambda lst: self._mod.delete_items(lst, list(uids), today))
 
     async def async_move_todo_item(self, uid: str, previous_uid: str | None = None) -> None:
         await self._change(lambda lst: self._mod.move_item(lst, uid, previous_uid))

@@ -40,7 +40,7 @@ def _emit(ents: list[dict], now: datetime, out: Parsed, app_name: str | None) ->
         name = str(lst.get("name") or "List")
         ph = {"name": name}
         out.add(Thing(f"{e['key']}.todo", APP, TODO, LIST, "list_todo", len(left), ph, who(e), "mdi:format-list-checks", app=APP,
-                      data={"target": e["target"], "kind": lst.get("kind"), "items": items}))
+                      data={"target": e["target"], "kind": lst.get("kind"), "due": lst.get("kind") == "todo", "items": items}))
         out.add(Thing(f"{e['key']}.left", APP, SENSOR, COUNT, "list_left", len(left), ph, {"items": [str(i.get("text")) for i in left][:50], **who(e)},
                       "mdi:cart-outline" if lst.get("kind") == "shopping" else "mdi:format-list-bulleted"))
 
@@ -54,7 +54,7 @@ def parse_people(people, refs, shared_items, now, out, app_name=None) -> None:
 
 
 # ---------- changes from Home Assistant (each edits one list in place; False: nothing to do) ----------
-def new_item(lst: dict, item_id: str, text: str, due: date | None, now_ms: int) -> bool:
+def new_item(lst: dict, item_id: str, text: str, due: date | None, now_ms: int, today: date | None = None, data: dict | None = None) -> bool:
     text = str(text or "").strip()[:100]
     if not text:
         return False
@@ -82,7 +82,7 @@ def update_item(lst: dict, item_id: str, text: str | None, done: bool | None, du
     return changed
 
 
-def delete_items(lst: dict, ids: list[str]) -> bool:
+def delete_items(lst: dict, ids: list[str], today: date | None = None) -> bool:
     before = len(lst.get("items") or [])
     lst["items"] = [i for i in lst.get("items") or [] if not (isinstance(i, dict) and i.get("id") in ids)]
     return len(lst["items"]) != before

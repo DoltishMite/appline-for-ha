@@ -29,4 +29,4 @@ APP_ICONS = {"petline": "mdi:paw", "worldline": "mdi:clock-outline", "weatherlin
              "birthline": "mdi:calendar-star", "listline": "mdi:format-list-checks", "carline": "mdi:car",
              "binline": "mdi:trash-can", "homeline": "mdi:home-clock", "plantline": "mdi:sprout",
              "cookline": "mdi:silverware-fork-knife", "medline": "mdi:pill", "rotaline": "mdi:broom",
-             "habitline": "mdi:checkbox-marked-circle-outline", "siteline": "mdi:lan", "site-wardyn": "mdi:shield-check"}
+             "habitline": "mdi:checkbox-marked-circle-outline", "pantryline": "mdi:fridge-outline", "siteline": "mdi:lan", "site-wardyn": "mdi:shield-check"}

@@ -256,6 +256,18 @@
       "habit_count": {
         "name": "{habit} count"
       },
+      "pantry_soon": {
+        "name": "Use soon"
+      },
+      "pantry_first": {
+        "name": "Use first"
+      },
+      "pantry_stock": {
+        "name": "In stock"
+      },
+      "pantry_binned": {
+        "name": "Thrown away in 30 days"
+      },
       "habits_left": {
         "name": "Habits left today"
       },
@@ -281,6 +293,9 @@
       },
       "bins_put_out": {
         "name": "Put out tonight"
+      },
+      "pantry_off": {
+        "name": "Past its use-by"
       },
       "home_attention": {
         "name": "Needs attention"
@@ -337,6 +352,9 @@
       },
       "bin_calendar": {
         "name": "Bin days"
+      },
+      "pantry_calendar": {
+        "name": "Use-by dates"
       },
       "home_calendar": {
         "name": "Home jobs"
@@ -405,6 +423,9 @@
       }
     },
     "todo": {
+      "pantry_place": {
+        "name": "{place}"
+      },
       "list_todo": {
         "name": "{name}"
       }
