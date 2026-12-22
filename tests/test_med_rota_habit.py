@@ -1,12 +1,13 @@
 """Medline, Rotaline and Habitline: ports agree with the apps' own code (parity), and their entities and changes."""
 import json
 import random
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 
-from fixtures import NOW, ms
-from parsers import habitline, medline, parse_household, rotaline
+from conftest import SITE
+from fixtures import NOW, TZ, ms
+from parsers import habitline, medline, parse_household, rotaline, worldline
 from test_apps import moments, needs_site, run_js
 
 
@@ -210,3 +211,31 @@ def test_habitline_entities_and_buttons():
     assert d["r"].count("2026-10-14") == 1 and d["w"] == ["2026-10-14"] and not press("habitline.s1.w.done")
     t = parse_household([("s1", sam)], {}, {}, NOW).things
     assert t["habitline.s1.left"].state == 0 and t["habitline.s1.r.streak"].state == 3
+
+
+# ---------- Clockline ----------
+@needs_site
+def test_clockline_parity(tmp_path):
+    src = (SITE / "web" / "kit" / "tools" / "clock.js").read_text(encoding="utf-8").replace("\r\n", "\n")
+    code = src[src.index("  const zfmt = {};"):src.index("  const nextOccurrence")]
+    rnd, calls, want = random.Random(81), [], []
+    ats = moments(60, seed=82) + [datetime(2026, 10, 24, 12, tzinfo=TZ), datetime(2027, 3, 27, 12, tzinfo=TZ)]   # the clocks change that night
+    for at in ats:
+        for tz in ("local", "Asia/Tokyo", "America/New_York", "Asia/Kolkata", "Nowhere/Else"):
+            a = {"id": "a", "time": rnd.choice(["01:30", "02:15", "07:00", "23:45"]), "days": rnd.choice([[0, 6], [1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5, 6]]), "tz": tz}
+            calls.append({"at": ms(at), "expr": f"occurrences({json.dumps(a)}, Date.now(), 14)"})
+            want.append(worldline.occurrences(a, ms(at), 14, TZ))
+    got = run_js("worldline/timezones.html", [], calls, prelude=code, tmp=tmp_path)
+    bad = [(c["expr"], [p for p in zip(g, w) if p[0] != p[1]][:2]) for c, g, w in zip(calls, got, want) if g != w]
+    assert not bad, bad[:3]
+
+
+def test_clockline_entities():
+    alarms = {"list": [{"id": "w", "time": "07:00", "label": "Work", "days": [1, 2, 3, 4, 5], "tz": "local", "on": True}, {"id": "o", "time": "06:00", "days": [1, 2, 3, 4, 5], "on": False},
+                       {"id": "n", "time": "11:50", "label": "Nap", "days": [], "once": ms(NOW) - 600000, "on": False}], "snooze": {"n": ms(NOW) + 300000}}
+    doc = link("Sam", "worldline", worldline_alarms_v1=alarms, worldline_timer_v1={"endAt": ms(NOW) + 60000, "label": "Tea"})
+    t = parse_household([("sam", doc)], {}, {}, NOW).things
+    assert t["worldline.sam.w.next"].state == NOW.replace(day=15, hour=7) and t["worldline.sam.w.next"].attrs["days"] == ["Mon", "Tue", "Wed", "Thu", "Fri"]
+    assert t["worldline.sam.o.next"].state is None and t["worldline.sam.o.next"].placeholders == {"alarm": "Alarm 06:00"}
+    assert t["worldline.sam.next_alarm"].state == NOW + timedelta(minutes=5) and t["worldline.sam.next_alarm"].attrs == {"alarm": "Nap", "snoozed": True}
+    assert t["worldline.sam.timer"].state == NOW + timedelta(minutes=1) and t["worldline.sam.timer"].attrs["timer"] == "Tea"

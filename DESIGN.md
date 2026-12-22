@@ -87,7 +87,8 @@ sent for the ticked medicines' last five weeks (halink.js `logs: [{ key, pick }]
 day weeks start as `<app>_week_v1`. `WITH` lets a parser read another app's data from the same person (Rotaline: Binline). `press` may raise
 ValueError with a reason Home Assistant shows. **Home Assistant never deletes a whole top-level thing** (halink.js `takeBack` relies on it: one
 missing from its copy was only unticked); if that ever changes, takeBack must be told.
-Next: Clockline alarms and timers (its alarms are `{ list, snooze }`, not a list: the adapter needs a way in); then Pantryline, Leaveline, Budgetline, Meterline, Studyline, Packline, Readline, Mileline; then the live-data
+Clockline (`worldline`, read-only): kit/tools/clock.js `occurrences`, `alarmAlerts`; device per person: `.<alarm>.next`, `.next_alarm`,
+`.timer`. Its alarms are `{ list, snooze }`, so its adapter list has `at: 'list'` and `ro: true` (nothing is taken back). Next: Pantryline, Leaveline, Budgetline, Meterline, Studyline, Packline, Readline, Mileline; then the live-data
 apps (Pingline, Statusline, Powerline, Fuelline, Tideline, Breathline, Riverline, Departline, Auroraline, Solarline…). Left out (nothing to
 sense): the launcher, Netline, Byteline, Meetline, Convertline, Speedline, Downloadline, Loanline, Paceline, Colourline, Randomline,
 Gameline, Wordline, Scanline, Sleepline, Noteline, Scoreline.
@@ -138,7 +139,7 @@ so it is fresh with no page open. The person turns it on in the HA link: Wardyn 
 the newest line of each node and network wins. Tested with the agent's own output for Wardyn's tour data (`tests/wardyn_agent.json`).
 
 ## Changelog
-- 0.9.0 (2026-12-22): Medline, Rotaline and Habitline. Binline: two bank holidays in one week push collections two days, never onto a Sunday, as the app has done since October.
+- 0.9.0 (2026-12-22): Medline, Rotaline, Habitline and Clockline (alarms and timer). Binline: two bank holidays in one week push collections two days, never onto a Sunday, as the app has done since October.
 - 0.8.1 (2026-11-03): the icon has an "HA" badge under it (brand/), to tell the integration apart from the apps.
 - 0.8.0 (2026-11-03): Wardyn's state: issues and a problem sensor, and per network and per node, their own devices and sensors (needs Wardyn Agent 2.10).
 - 0.7.0 (2026-11-02): Wardyn as a sidebar panel; the presence device is called Wardyn.

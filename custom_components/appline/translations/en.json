@@ -258,6 +258,15 @@
       },
       "habits_left": {
         "name": "Habits left today"
+      },
+      "alarm_next": {
+        "name": "{alarm}"
+      },
+      "next_alarm": {
+        "name": "Next alarm"
+      },
+      "timer_ends": {
+        "name": "Timer ends"
       }
     },
     "binary_sensor": {

@@ -7,7 +7,7 @@ Brings the apps at [launcher.hedgepig.uk](https://launcher.hedgepig.uk) into Hom
 - **Two-way.** Tick a task off from a dashboard or an automation, or add an appointment from a pet's calendar, and it shows in the app.
 - **Apps in the sidebar.** Pick apps to show in Home Assistant's sidebar.
 
-Apps so far: **Petline**, **Countline**, **Dayline**, **Renewline**, **Listline** (as Home Assistant to-do lists), **Carline**, **Binline**, **Homeline**, **Plantline**, **Cookline**, **Medline**, **Rotaline**, **Habitline** and **Wardyn** (who's home, and your networks, nodes, updates, threats and checks). More are coming.
+Apps so far: **Petline**, **Countline**, **Dayline**, **Renewline**, **Listline** (as Home Assistant to-do lists), **Carline**, **Binline**, **Homeline**, **Plantline**, **Cookline**, **Medline**, **Rotaline**, **Habitline**, **Clockline** and **Wardyn** (who's home, and your networks, nodes, updates, threats and checks). More are coming.
 
 ## Install (HACS)
 1. HACS → ⋮ → **Custom repositories** → `https://github.com/DoltishMite/appline-for-ha`, type **Integration** → Add.
@@ -70,6 +70,7 @@ Tick it from an automation: `action: button.press` with `target: { entity_id: bu
 | Medline | per medicine (a device): **Today** (`Late`, `Due now`, `Later today`, `Done`, `None today`, with each dose's time), **Next dose** and **Last taken** (timestamps), **Taken** and **Skip** buttons (they only record a dose that's due or late now, and say so if none is), **Supply left** (days, `order_by`), **Order more** and an **Ordered more** button; one taken when needed has **Took one** and **Taken in 24 hours**. **Doses to take**, **Dose late**, **Next appointment**, a **Medicines** calendar. The last five weeks of doses are sent, never the notes on how you felt |
 | Rotaline | per rota (a device): each chore (days until due, `turn`) and *… turn* (whose), a *… done* button (done by the person in the rota with your name, or the one linked in Configure → Who's who, else whose turn it was) and *… skip* (off at first); **Chores due**, **Chore late**; *Name this month* per person (chores, or points once chores have them; `points_this_week`, `earned_this_week`, `treat_earned`); a **Chores** calendar with whose turn. A chore that follows Binline's bin days needs Binline ticked too |
 | Habitline | per person (a device): each habit (`To do`, `Done`, `Done for the week`, `Not today`, `Paused`), its streak, a *… done* button; one that counts up has its count and *… one more*; **Habits left today**. Joint habits aren't sent |
+| Clockline | per person (a device): **Next alarm** and each alarm (timestamps: when it next rings, a snooze included; empty while it's off), **Timer ends**. Use **Next alarm** in a time trigger with an offset to bring the lights up before it rings. Changing alarms stays in the app |
 | Listline | each list as a **to-do list** (add, tick, edit, remove, reorder from Home Assistant; due dates on to-do lists), and *Name* left (how many) |
 
 ## Privacy
