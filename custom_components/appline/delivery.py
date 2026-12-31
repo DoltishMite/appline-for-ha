@@ -15,9 +15,6 @@ from typing import Any
 RUN, VIEW, POS = "eatsrun", "eats", "eatspos"
 NEAR = {"car": 1200, "moped": 1200, "bike": 600}   # metres; anything on foot: 300
 MOVED = 200        # metres from where the trip began: under way
-LEFT_SHOP = 100    # metres from the restaurant (or the fix's accuracy, if worse): under way
-ARRIVED = 100      # metres from home, unless the app says otherwise
-AT_SHOP = 75       # metres from the restaurant: there
 MAX_ACC = 200      # metres: a vaguer fix than this never says "arrived" or "nearly there"
 
 
@@ -52,24 +49,35 @@ def put_pos(doc: dict, pos: dict) -> dict | None:
     return pos if doc.get("trip") == pos["trip"] and not doc.get("off") else None
 
 
+def limits(run: dict) -> dict:
+    """How close counts, in metres, as chosen in the app. The same rules as limits() in its core.js."""
+    def span(key: str, usual: int) -> int:
+        n = math.floor(number(run.get(key)) + 0.5)
+        return max(20, min(5000, n)) if n else usual
+    shop_in = span("shopIn", 75)
+    old = number(run.get("radius")) == 150 and not run.get("shopOut")   # 150 was only the old default
+    return {"home": 100 if old else span("radius", 100), "shop_in": shop_in,
+            "shop_out": max(shop_in, span("shopOut", 100)), "near": span("nearAt", NEAR.get(run.get("vehicle"), 300))}
+
+
 def next_stage(stage: str, run: dict, begun: dict | None, pos: dict, shop: Any = None) -> str | None:
     """prep (or toshop -> shop, with a restaurant) -> onway -> near -> here, or None to stay."""
+    lim = limits(run)
     if stage in ("toshop", "shop"):
         if not isinstance(shop, dict) or not number(shop.get("lat")) or "lon" not in shop or pos["acc"] > MAX_ACC:
             return None   # no place for it: the courier sets the status in the app
         away = metres(pos, {"lat": number(shop["lat"]), "lon": number(shop["lon"])})
         if stage == "toshop":
-            return "shop" if away <= AT_SHOP else None
-        return "onway" if away > max(LEFT_SHOP, pos["acc"]) else None
+            return "shop" if away <= lim["shop_in"] else None
+        return "onway" if away > max(lim["shop_out"], pos["acc"]) else None
     if stage == "prep":
         return "onway" if begun and metres(begun, pos) > MOVED else None
     if stage not in ("onway", "near") or pos["acc"] > MAX_ACC or not isinstance(run.get("dest"), dict):
         return None
     away = metres(pos, run["dest"])
-    radius = number(run.get("radius"))
-    if away <= (ARRIVED if radius in (None, 0, 150) else radius):   # 150: the app's old default
+    if away <= lim["home"]:
         return "here"
-    return "near" if stage == "onway" and away <= NEAR.get(run.get("vehicle"), 300) else None
+    return "near" if stage == "onway" and away <= lim["near"] else None
 
 
 def set_stage(doc: dict, stage: str, now_ms: int) -> None:

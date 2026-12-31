@@ -62,3 +62,14 @@ def test_home_within_100():
     near = {**HOME, "lat": HOME["lat"] + 0.00117}   # about 130 m
     assert d.next_stage("near", RUN, None, at(near["lat"], near["lon"])) is None
     assert d.next_stage("near", RUN, None, at(HOME["lat"] + 0.0008, HOME["lon"])) == "here"
+
+
+def test_chosen_distances():
+    assert d.limits(RUN) == {"home": 100, "shop_in": 75, "shop_out": 100, "near": 1200}
+    assert d.limits({"vehicle": "foot", "radius": 150, "shopIn": 200, "shopOut": 120, "nearAt": 5}) == {
+        "home": 150, "shop_in": 200, "shop_out": 200, "near": 20}
+    run = {**RUN, "radius": 40, "shopOut": 100, "nearAt": 500}
+    assert d.next_stage("onway", run, None, at(HOME["lat"] + 0.0063, HOME["lon"])) is None   # about 700 m
+    assert d.next_stage("onway", run, None, at(HOME["lat"] + 0.0040, HOME["lon"])) == "near"
+    assert d.next_stage("near", run, None, at(HOME["lat"] + 0.0006, HOME["lon"])) is None    # about 67 m
+    assert d.next_stage("near", run, None, at(HOME["lat"] + 0.0003, HOME["lon"])) == "here"

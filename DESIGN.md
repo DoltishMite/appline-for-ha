@@ -143,7 +143,7 @@ so it is fresh with no page open. The person turns it on in the HA link: Wardyn 
 the newest line of each node and network wins. Tested with the agent's own output for Wardyn's tour data (`tests/wardyn_agent.json`).
 
 ## Changelog
-- 0.10.1 (2026-12-31): deliveries with a restaurant: heading there, there (75 m), on the way (100 m from it); home within 100 m by default.
+- 0.10.1 (2026-12-31): deliveries with a restaurant: heading there, there (75 m), on the way (100 m from it); home within 100 m; all of them, and "almost there", can be changed in the app.
 - 0.10.0 (2026-12-31): Delivery tracking (HedgepigEats). Configure → Delivery tracking takes a courier code, a person or tracker, and optionally their
   phone's notify action. `delivery.py` (pure) decides, `courier.py` sends, `switch.py` is the on/off switch. Only the courier code can switch a location
   on; the customer's link can't. Off always wins: a position marked off is never written over for that trip. Not a parser: `__init__._tidy` skips it.
