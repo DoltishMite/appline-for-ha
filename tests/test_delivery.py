@@ -51,8 +51,14 @@ def test_restaurant():
     assert d.next_stage("toshop", RUN, None, at(51.5150, -0.1270), shop) is None
     assert d.next_stage("toshop", RUN, None, at(51.5081, -0.1281), shop) == "shop"
     assert d.next_stage("shop", RUN, None, at(51.5085, -0.1281), shop) is None
-    assert d.next_stage("shop", RUN, None, at(51.5110, -0.1281), shop) == "onway"
+    assert d.next_stage("shop", RUN, None, at(51.5091, -0.1281), shop) == "onway"
     assert d.next_stage("toshop", RUN, None, at(51.5081, -0.1281), {"name": "Typed in"}) is None
     doc = {"from": shop}
     d.begin(doc, RUN, 7)
     assert doc["stage"] == "toshop"
+
+
+def test_home_within_100():
+    near = {**HOME, "lat": HOME["lat"] + 0.00117}   # about 130 m
+    assert d.next_stage("near", RUN, None, at(near["lat"], near["lon"])) is None
+    assert d.next_stage("near", RUN, None, at(HOME["lat"] + 0.0008, HOME["lon"])) == "here"

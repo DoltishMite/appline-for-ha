@@ -14,7 +14,9 @@ from typing import Any
 
 RUN, VIEW, POS = "eatsrun", "eats", "eatspos"
 NEAR = {"car": 1200, "moped": 1200, "bike": 600}   # metres; anything on foot: 300
-MOVED = 200        # metres from where the trip began, or from the restaurant: under way
+MOVED = 200        # metres from where the trip began: under way
+LEFT_SHOP = 100    # metres from the restaurant (or the fix's accuracy, if worse): under way
+ARRIVED = 100      # metres from home, unless the app says otherwise
 AT_SHOP = 75       # metres from the restaurant: there
 MAX_ACC = 200      # metres: a vaguer fix than this never says "arrived" or "nearly there"
 
@@ -58,13 +60,14 @@ def next_stage(stage: str, run: dict, begun: dict | None, pos: dict, shop: Any =
         away = metres(pos, {"lat": number(shop["lat"]), "lon": number(shop["lon"])})
         if stage == "toshop":
             return "shop" if away <= AT_SHOP else None
-        return "onway" if away > MOVED else None
+        return "onway" if away > max(LEFT_SHOP, pos["acc"]) else None
     if stage == "prep":
         return "onway" if begun and metres(begun, pos) > MOVED else None
     if stage not in ("onway", "near") or pos["acc"] > MAX_ACC or not isinstance(run.get("dest"), dict):
         return None
     away = metres(pos, run["dest"])
-    if away <= (number(run.get("radius")) or 150):
+    radius = number(run.get("radius"))
+    if away <= (ARRIVED if radius in (None, 0, 150) else radius):   # 150: the app's old default
         return "here"
     return "near" if stage == "onway" and away <= NEAR.get(run.get("vehicle"), 300) else None
 
