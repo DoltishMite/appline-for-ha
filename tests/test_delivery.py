@@ -44,3 +44,15 @@ def test_begin_keeps_what_is_still_wanted():
     doc = {"driver": "Sam", "stars": 5, "msgs": [1], "order": [{"id": "a", "got": True}, {"id": "b", "got": False}]}
     d.begin(doc, RUN, 7)
     assert (doc["stage"], doc["at"], doc["stars"], doc["msgs"], [o["id"] for o in doc["order"]], doc["driver"]) == ("prep", {"prep": 7}, 0, [], ["b"], "Sam")
+
+
+def test_restaurant():
+    shop = {"name": "Chippy", "lat": 51.5080, "lon": -0.1281}
+    assert d.next_stage("toshop", RUN, None, at(51.5150, -0.1270), shop) is None
+    assert d.next_stage("toshop", RUN, None, at(51.5081, -0.1281), shop) == "shop"
+    assert d.next_stage("shop", RUN, None, at(51.5085, -0.1281), shop) is None
+    assert d.next_stage("shop", RUN, None, at(51.5110, -0.1281), shop) == "onway"
+    assert d.next_stage("toshop", RUN, None, at(51.5081, -0.1281), {"name": "Typed in"}) is None
+    doc = {"from": shop}
+    d.begin(doc, RUN, 7)
+    assert doc["stage"] == "toshop"

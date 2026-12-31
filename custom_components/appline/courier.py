@@ -160,7 +160,7 @@ class Courier:
 
         def move(d: dict) -> dict | None:
             nonlocal arrived
-            stage = delivery.next_stage(d.get("stage"), run, self.begun, pos) if d.get("trip") == run["trip"] else None
+            stage = delivery.next_stage(d.get("stage"), run, self.begun, pos, d.get("from")) if d.get("trip") == run["trip"] else None
             arrived = stage == "here"
             if stage is None or arrived:
                 return None

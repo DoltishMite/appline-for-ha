@@ -14,7 +14,8 @@ from typing import Any
 
 RUN, VIEW, POS = "eatsrun", "eats", "eatspos"
 NEAR = {"car": 1200, "moped": 1200, "bike": 600}   # metres; anything on foot: 300
-MOVED = 200        # metres from where the trip began: under way
+MOVED = 200        # metres from where the trip began, or from the restaurant: under way
+AT_SHOP = 75       # metres from the restaurant: there
 MAX_ACC = 200      # metres: a vaguer fix than this never says "arrived" or "nearly there"
 
 
@@ -49,8 +50,15 @@ def put_pos(doc: dict, pos: dict) -> dict | None:
     return pos if doc.get("trip") == pos["trip"] and not doc.get("off") else None
 
 
-def next_stage(stage: str, run: dict, begun: dict | None, pos: dict) -> str | None:
-    """prep -> onway -> near -> here, or None to stay."""
+def next_stage(stage: str, run: dict, begun: dict | None, pos: dict, shop: Any = None) -> str | None:
+    """prep (or toshop -> shop, with a restaurant) -> onway -> near -> here, or None to stay."""
+    if stage in ("toshop", "shop"):
+        if not isinstance(shop, dict) or not number(shop.get("lat")) or "lon" not in shop or pos["acc"] > MAX_ACC:
+            return None   # no place for it: the courier sets the status in the app
+        away = metres(pos, {"lat": number(shop["lat"]), "lon": number(shop["lon"])})
+        if stage == "toshop":
+            return "shop" if away <= AT_SHOP else None
+        return "onway" if away > MOVED else None
     if stage == "prep":
         return "onway" if begun and metres(begun, pos) > MOVED else None
     if stage not in ("onway", "near") or pos["acc"] > MAX_ACC or not isinstance(run.get("dest"), dict):
@@ -71,4 +79,4 @@ def begin(doc: dict, run: dict, trip: int) -> None:
     doc.update(trip=trip, at={}, stars=0, msgs=[], dest=run.get("dest"), vehicle=run.get("vehicle"),
                driver=run.get("driver") or doc.get("driver"),
                order=[o for o in doc.get("order") or [] if isinstance(o, dict) and not o.get("got")])
-    set_stage(doc, "prep", trip)
+    set_stage(doc, "toshop" if doc.get("from") else "prep", trip)
