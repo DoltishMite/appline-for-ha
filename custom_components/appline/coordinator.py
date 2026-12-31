@@ -30,7 +30,8 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from . import api
-from .const import CONF_CODE, CONF_NAMES, CONF_PEOPLE, DOMAIN, HEADERS, LIVE_URL, LOGGER
+from .const import CONF_CODE, CONF_COURIER, CONF_NAMES, CONF_PEOPLE, DOMAIN, HEADERS, LIVE_URL, LOGGER
+from .courier import Courier
 from .hpcrypto import HALINK, TOGETHER, Keys, SealError, keys_for, norm, open_doc, seal_doc
 from .parsers import PARSERS, Parsed, parse_household, sync_share_codes
 
@@ -70,6 +71,8 @@ class ApplineCoordinator(DataUpdateCoordinator[Parsed]):
         self.panels: list[str] = []                          # sidebar panels this entry added (removed on unload)
         self.names: dict[str, dict[str, str]] = {}            # thing key → name placeholders, to notice a rename
         self._ws: aiohttp.ClientWebSocketResponse | None = None
+        self.courier_conf = dict(entry.options.get(CONF_COURIER) or {})
+        self.courier = Courier(hass, self.courier_conf) if self.courier_conf.get(CONF_CODE) else None
 
     def person_names(self) -> dict[str, str]:
         """{ person key: the name they gave in their apps } for the people whose copies are here."""
@@ -251,7 +254,7 @@ class ApplineCoordinator(DataUpdateCoordinator[Parsed]):
 
     # ---------- the live link ----------
     def _ids(self) -> list[str]:
-        return [*(k.id for k in self.people.values()), *self.shared]
+        return [*(k.id for k in self.people.values()), *self.shared, *([self.courier.keys.id] if self.courier else [])]
 
     async def _subscribe(self) -> None:
         if self._ws is not None and not self._ws.closed:
@@ -266,6 +269,8 @@ class ApplineCoordinator(DataUpdateCoordinator[Parsed]):
                     self._ws = ws
                     await self._subscribe()
                     self.live, wait = True, 1
+                    if self.courier:
+                        await self.courier.refresh()
                     await self.async_request_refresh()   # catch anything missed while it was down
                     async for msg in ws:
                         if msg.type == aiohttp.WSMsgType.TEXT:
@@ -285,6 +290,8 @@ class ApplineCoordinator(DataUpdateCoordinator[Parsed]):
         try:
             m = json.loads(text)
         except ValueError:
+            return
+        if self.courier and await self.courier.on_message(m):
             return
         op, did = m.get("op"), m.get("id")
         keys = next((k for k in (*self.people.values(), *self.shared.values()) if k.id == did), None)

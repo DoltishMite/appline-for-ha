@@ -1,0 +1,46 @@
+"""HedgepigEats: when a delivery moves on, and that switching off always wins."""
+import delivery as d
+
+HOME = {"lat": 51.5309, "lon": -0.1233}
+RUN = {"on": True, "trip": 1000, "hours": 2, "radius": 150, "dest": HOME, "vehicle": "moped"}
+
+
+def at(lat, lon, acc=10):
+    return d.fix(1000, lat, lon, acc, 5000)
+
+
+def test_only_while_on_and_in_time():
+    assert d.active(RUN, 2000)
+    assert not d.active({**RUN, "on": False}, 2000)
+    assert not d.active(RUN, 1000 + 2 * 3600000 + 1)
+    assert not d.active(None, 0)
+
+
+def test_off_is_never_written_over():
+    pos = at(51.5, -0.1)
+    assert d.put_pos({"trip": 1000, "off": False}, pos) == pos
+    assert d.put_pos({"trip": 1000, "off": True}, pos) is None
+    assert d.put_pos({"trip": 2000}, pos) is None
+
+
+def test_no_position():
+    assert d.fix(1, None, None, 5, 0) is None
+    assert d.fix(1, True, 2.0, 5, 0) is None
+
+
+def test_stages():
+    begun = at(51.5080, -0.1281)
+    assert d.next_stage("prep", RUN, begun, begun) is None
+    assert d.next_stage("prep", RUN, begun, at(51.5150, -0.1270)) == "onway"
+    assert d.next_stage("onway", RUN, begun, at(51.5150, -0.1270)) is None
+    assert d.next_stage("onway", RUN, begun, at(51.5240, -0.1240)) == "near"
+    assert d.next_stage("near", RUN, begun, at(51.5240, -0.1240)) is None
+    assert d.next_stage("near", RUN, begun, at(51.5309, -0.1234)) == "here"
+    assert d.next_stage("near", RUN, begun, at(51.5309, -0.1234, 900)) is None   # too vague to say so
+    assert d.next_stage("prep", RUN, at(*HOME.values()), at(*HOME.values())) is None   # switched on at home: not "arrived"
+
+
+def test_begin_keeps_what_is_still_wanted():
+    doc = {"driver": "Sam", "stars": 5, "msgs": [1], "order": [{"id": "a", "got": True}, {"id": "b", "got": False}]}
+    d.begin(doc, RUN, 7)
+    assert (doc["stage"], doc["at"], doc["stars"], doc["msgs"], [o["id"] for o in doc["order"]], doc["driver"]) == ("prep", {"prep": 7}, 0, [], ["b"], "Sam")

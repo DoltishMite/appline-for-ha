@@ -5,7 +5,7 @@ import logging
 
 DOMAIN = "appline"
 LOGGER = logging.getLogger(__package__)
-VERSION = "0.9.0"   # keep in step with manifest.json
+VERSION = "0.10.0"   # keep in step with manifest.json
 
 BASE = "https://launcher.hedgepig.uk"
 SYNC_URL = f"{BASE}/api/sync"
@@ -21,6 +21,9 @@ CONF_HOUSEHOLD = "household"   # its name (the entry's title)
 CONF_PANELS = "panels" # [{ id, name, path }] apps shown in the sidebar
 CONF_CAL_DAILY = "calendar_daily"   # daily routines (feeds, walks) in the calendars; default on
 CONF_NAMES = "names"   # { name used in the apps: person entity }: who's who (Configure → Who's who)
+CONF_COURIER = "courier"   # { code, entity, notify }: HedgepigEats delivery tracking (Configure → Delivery tracking); the code is a secret too
+CONF_ENTITY = "entity"
+CONF_NOTIFY = "notify"
 
 PANEL_PREFIX = "appline-"
 APP_ICONS = {"petline": "mdi:paw", "worldline": "mdi:clock-outline", "weatherline": "mdi:weather-partly-cloudy",
@@ -29,4 +32,4 @@ APP_ICONS = {"petline": "mdi:paw", "worldline": "mdi:clock-outline", "weatherlin
              "birthline": "mdi:calendar-star", "listline": "mdi:format-list-checks", "carline": "mdi:car",
              "binline": "mdi:trash-can", "homeline": "mdi:home-clock", "plantline": "mdi:sprout",
              "cookline": "mdi:silverware-fork-knife", "medline": "mdi:pill", "rotaline": "mdi:broom",
-             "habitline": "mdi:checkbox-marked-circle-outline", "pantryline": "mdi:fridge-outline", "leaveline": "mdi:beach", "siteline": "mdi:lan", "site-wardyn": "mdi:shield-check"}
+             "habitline": "mdi:checkbox-marked-circle-outline", "pantryline": "mdi:fridge-outline", "leaveline": "mdi:beach", "hedgepigeats": "mdi:moped", "siteline": "mdi:lan", "site-wardyn": "mdi:shield-check"}

@@ -143,6 +143,9 @@ so it is fresh with no page open. The person turns it on in the HA link: Wardyn 
 the newest line of each node and network wins. Tested with the agent's own output for Wardyn's tour data (`tests/wardyn_agent.json`).
 
 ## Changelog
+- 0.10.0 (2026-12-31): Delivery tracking (HedgepigEats). Configure → Delivery tracking takes a courier code, a person or tracker, and optionally their
+  phone's notify action. `delivery.py` (pure) decides, `courier.py` sends, `switch.py` is the on/off switch. Only the courier code can switch a location
+  on; the customer's link can't. Off always wins: a position marked off is never written over for that trip. Not a parser: `__init__._tidy` skips it.
 - 0.9.0 (2026-12-22): Medline, Rotaline, Habitline, Clockline (alarms and timer), Pantryline and Leaveline. Binline: two bank holidays in one week push collections two days, never onto a Sunday, as the app has done since October.
 - 0.8.1 (2026-11-03): the icon has an "HA" badge under it (brand/), to tell the integration apart from the apps.
 - 0.8.0 (2026-11-03): Wardyn's state: issues and a problem sensor, and per network and per node, their own devices and sensors (needs Wardyn Agent 2.10).

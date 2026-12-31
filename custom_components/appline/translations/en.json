@@ -32,7 +32,8 @@
           "add_person": "Add a person",
           "remove_person": "Remove people",
           "settings": "Sidebar apps and calendars",
-          "names": "Who's who"
+          "names": "Who's who",
+          "courier": "Delivery tracking"
         }
       },
       "add_person": {
@@ -60,6 +61,20 @@
       "names": {
         "title": "Who's who",
         "description": "Each name below is someone the apps say did something (or a person in this household). Link a name to a Home Assistant person: tasks then show done_by_person too, and a ✓ pressed in Home Assistant by that person's user is saved under this name, so the apps show the same name whichever way it was ticked."
+      },
+      "courier": {
+        "title": "Delivery tracking",
+        "description": "Shares one person's location with their HedgepigEats customer, only while they're online. Clear the code to turn it off.",
+        "data": {
+          "code": "Courier code",
+          "entity": "Whose location",
+          "notify": "Their phone"
+        },
+        "data_description": {
+          "code": "In HedgepigEats: Settings → Home Assistant.",
+          "entity": "A person or a device tracker with a location.",
+          "notify": "Optional. Asks the phone for its location once a minute during a delivery, which uses some battery."
+        }
       }
     },
     "error": {
@@ -69,7 +84,9 @@
       "refused": "The apps' server isn't letting Home Assistant in yet.",
       "cannot_connect": "Can't reach the apps' server.",
       "already_added": "That person is already in this household.",
-      "keep_one": "Keep at least one person (or delete the integration)."
+      "keep_one": "Keep at least one person (or delete the integration).",
+      "courier_code": "No courier is set up under that code. Copy it again from HedgepigEats.",
+      "courier_entity": "Choose whose location to share."
     },
     "abort": {
       "cannot_connect": "Can't reach the apps' server to list the apps. Try again later.",
@@ -443,6 +460,11 @@
       },
       "list_todo": {
         "name": "{name}"
+      }
+    },
+    "switch": {
+      "courier": {
+        "name": "Online"
       }
     }
   }

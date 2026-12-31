@@ -13,13 +13,13 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
-from .const import APP_ICONS, BASE, CONF_CODE, CONF_PANELS, CONF_PEOPLE, DOMAIN, LOGGER, PANEL_PREFIX
+from .const import APP_ICONS, BASE, CONF_CODE, CONF_COURIER, CONF_PANELS, CONF_PEOPLE, DOMAIN, LOGGER, PANEL_PREFIX
 from .hpcrypto import norm
 from .parsers import applist
 from .coordinator import ApplineCoordinator
 from .entity import device_identifier
 
-PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.CALENDAR, Platform.BUTTON, Platform.TODO]
+PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.CALENDAR, Platform.BUTTON, Platform.SWITCH, Platform.TODO]
 type ApplineConfigEntry = ConfigEntry[ApplineCoordinator]
 
 
@@ -31,6 +31,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ApplineConfigEntry) -> b
     entry.async_on_unload(coordinator.async_add_listener(lambda: _tidy(hass, entry)))
     _tidy(hass, entry)
     coordinator.start_tick()
+    if coordinator.courier:
+        await coordinator.courier.refresh()
+        for stop in coordinator.courier.start():
+            entry.async_on_unload(stop)
     entry.async_create_background_task(hass, coordinator.run_live(), f"{DOMAIN} live link")
 
     _add_panels(hass, entry)
@@ -40,11 +44,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ApplineConfigEntry) -> b
 
 
 async def _options_changed(hass: HomeAssistant, entry: ApplineConfigEntry) -> None:
-    """Configure saved. Only a change of people needs a reload (new copies to fetch); Who's who, the sidebar apps and the calendar
+    """Configure saved. Only a change of people or of delivery tracking needs a reload (new copies to fetch); Who's who, the sidebar apps and the calendar
     option apply in place, so the entities don't blink unavailable while it reloads."""
     coordinator = entry.runtime_data
     codes = sorted(norm(p[CONF_CODE]) for p in entry.options.get(CONF_PEOPLE, []))
-    if codes != coordinator.codes:
+    if codes != coordinator.codes or dict(entry.options.get(CONF_COURIER) or {}) != coordinator.courier_conf:
         hass.config_entries.async_schedule_reload(entry.entry_id)
         return
     for path in coordinator.panels:
@@ -88,14 +92,17 @@ def _tidy(hass: HomeAssistant, entry: ApplineConfigEntry) -> None:
     if not coordinator.last_update_success or data is None:
         return   # never tidy from a failed update: that would wipe everything while the server is away
     prefix = f"{entry.entry_id}_"
+    keep = {"courier"} if coordinator.courier else set()   # delivery tracking: not one of the apps' things
     ents = er.async_get(hass)
     for e in er.async_entries_for_config_entry(ents, entry.entry_id):
-        if e.unique_id.startswith(prefix) and e.unique_id[len(prefix):] not in data.things:
+        if e.unique_id.startswith(prefix) and e.unique_id[len(prefix):] not in data.things.keys() | keep:
             ents.async_remove(e.entity_id)
     devs = dr.async_get(hass)
     want = {device_identifier(entry.entry_id, k): d for k, d in data.devices.items()}
     for d in dr.async_entries_for_config_entry(devs, entry.entry_id):
         ident = next((i for i in d.identifiers if i[0] == DOMAIN), None)
+        if ident in {device_identifier(entry.entry_id, k) for k in keep}:
+            continue
         if ident not in want:
             devs.async_update_device(d.id, remove_config_entry_id=entry.entry_id)
         elif d.name != want[ident].name:

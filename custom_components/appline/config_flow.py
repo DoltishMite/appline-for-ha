@@ -13,8 +13,8 @@ from homeassistant.helpers.selector import (
     EntitySelector, EntitySelectorConfig, SelectOptionDict, SelectSelector, SelectSelectorConfig, TextSelector, TextSelectorConfig, TextSelectorType,
 )
 
-from . import api
-from .const import CONF_CAL_DAILY, CONF_CODE, CONF_HOUSEHOLD, CONF_NAMES, CONF_PANELS, CONF_PEOPLE, DOMAIN
+from . import api, delivery
+from .const import CONF_CAL_DAILY, CONF_CODE, CONF_COURIER, CONF_ENTITY, CONF_HOUSEHOLD, CONF_NAMES, CONF_NOTIFY, CONF_PANELS, CONF_PEOPLE, DOMAIN
 from .hpcrypto import HALINK, SealError, keys_for, norm, open_doc
 
 CODE = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
@@ -66,7 +66,7 @@ class ApplineConfigFlow(ConfigFlow, domain=DOMAIN):
 
 class ApplineOptionsFlow(OptionsFlow):   # (no reload for every save: __init__._options_changed applies them)
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        return self.async_show_menu(step_id="init", menu_options=["add_person", "remove_person", "names", "settings"])
+        return self.async_show_menu(step_id="init", menu_options=["add_person", "remove_person", "names", "courier", "settings"])
 
     async def async_step_names(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Who's who: link each name the apps use (who ticked something) to a Home Assistant person."""
@@ -94,6 +94,44 @@ class ApplineOptionsFlow(OptionsFlow):   # (no reload for every save: __init__._
             else:
                 return self.async_create_entry(data={**self.config_entry.options, CONF_PEOPLE: people + [{CONF_CODE: code}]})
         return self.async_show_form(step_id="add_person", data_schema=vol.Schema({vol.Required(CONF_CODE): CODE}), errors=errors)
+
+    async def async_step_courier(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Delivery tracking (HedgepigEats): the courier code, whose location, and their phone. No code: off."""
+        now = dict(self.config_entry.options.get(CONF_COURIER) or {})
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            now = {**user_input}
+            code = norm(user_input.get(CONF_CODE))
+            rest = {k: v for k, v in self.config_entry.options.items() if k != CONF_COURIER}
+            if not code:
+                return self.async_create_entry(data=rest)
+            error = "courier_code" if len(code) != 20 else None if user_input.get(CONF_ENTITY) else "courier_entity"
+            if not error:
+                keys = keys_for(code, delivery.RUN)
+                try:
+                    v, doc = await api.get_doc(async_get_clientsession(self.hass), keys)
+                    if not v:
+                        error = "courier_code"
+                    else:
+                        await self.hass.async_add_executor_job(open_doc, doc, keys)
+                except api.Refused:
+                    error = "refused"
+                except api.ApiError:
+                    error = "cannot_connect"
+                except SealError:
+                    error = "courier_code"
+            if not error:
+                conf = {CONF_CODE: code, CONF_ENTITY: user_input[CONF_ENTITY], CONF_NOTIFY: user_input.get(CONF_NOTIFY) or ""}
+                return self.async_create_entry(data={**rest, CONF_COURIER: conf})
+            errors["base"] = error
+        phones = sorted(s for s in self.hass.services.async_services().get("notify", {}) if s.startswith("mobile_app_"))
+        given = lambda k: {"description": {"suggested_value": now[k]}} if now.get(k) else {}  # noqa: E731
+        schema = vol.Schema({
+            vol.Optional(CONF_CODE, **given(CONF_CODE)): CODE,
+            vol.Optional(CONF_ENTITY, **given(CONF_ENTITY)): EntitySelector(EntitySelectorConfig(domain=["person", "device_tracker"])),
+            vol.Optional(CONF_NOTIFY, **given(CONF_NOTIFY)): SelectSelector(SelectSelectorConfig(
+                options=[SelectOptionDict(value=p, label=p.removeprefix("mobile_app_").replace("_", " ")) for p in phones]))})
+        return self.async_show_form(step_id="courier", data_schema=schema, errors=errors)
 
     async def async_step_remove_person(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         people = list(self.config_entry.options.get(CONF_PEOPLE, []))

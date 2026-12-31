@@ -55,6 +55,14 @@ actions:
 ```
 Tick it from an automation: `action: button.press` with `target: { entity_id: button.biscuit_feeding_done }`.
 
+## HedgepigEats (delivery tracking)
+Shows someone where you are on your way to them, as a takeaway app does. In HedgepigEats, set yourself up as the courier, then copy the courier code from
+its Settings → Home Assistant. Here: **Configure → Delivery tracking**, enter the code and choose whose location to share. If you choose their phone too,
+it's asked for its location once a minute during a delivery, which uses some battery.
+
+You get a **HedgepigEats Online** switch, for dashboards and automations. Nothing is sent while it's off. It switches itself off on arrival, or after
+the longest time chosen in the app. The code is kept in Home Assistant's storage, like the link codes.
+
 ## Countline, Dayline, Renewline, Listline
 | App | Entities |
 |---|---|

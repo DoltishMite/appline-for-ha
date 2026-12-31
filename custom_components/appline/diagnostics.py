@@ -7,9 +7,9 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
 
 from . import ApplineConfigEntry
-from .const import CONF_CODE
+from .const import CONF_CODE, CONF_ENTITY, CONF_NOTIFY
 
-REDACT = {CONF_CODE, "unique_id", "title"}
+REDACT = {CONF_CODE, CONF_ENTITY, CONF_NOTIFY, "unique_id", "title"}
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ApplineConfigEntry) -> dict[str, Any]:
